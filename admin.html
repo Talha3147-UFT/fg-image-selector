@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>👑 অ্যাডমিন লগইন - ইমেজ সিলেক্টর</title>
+    <link rel="icon" href="https://picture-link-generator.rf.gd/uploads/image-selector.png">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    
+    <style>
+        :root{--bg-primary:#1a1d23;--bg-card:#282c34;--bg-input:#1e2128;--text-primary:#e1e4e8;--text-secondary:#8b949e;--text-muted:#6e7681;--accent-blue:#58a6ff;--accent-blue-glow:rgba(88,166,255,0.3);--accent-purple:#8b5cf6;--success:#3fb950;--error:#f85149;--warning:#d29922;--border:#30363d;--shadow-xl:0 20px 60px rgba(0,0,0,0.6);--radius-sm:8px;--radius:12px;--radius-xl:20px;--transition:all 0.25s ease}
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Poppins','Noto Sans Bengali',sans-serif;background:var(--bg-primary);background-image:radial-gradient(ellipse at 20% 20%,rgba(88,166,255,0.03),transparent 50%),radial-gradient(ellipse at 80% 80%,rgba(139,92,246,0.03),transparent 50%);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+        @keyframes slideUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}
+        @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+        @keyframes spin{to{transform:rotate(360deg)}}
+        @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+        .container{width:100%;max-width:460px;animation:slideUp 0.6s ease-out}
+        .badge{text-align:center;margin-bottom:12px}.badge span{display:inline-block;background:var(--bg-card);color:var(--error);padding:6px 16px;border-radius:50px;font-size:0.8rem;font-weight:600;border:1px solid rgba(248,81,73,0.3)}
+        .header{text-align:center;margin-bottom:24px}.logo-img{width:70px;height:70px;border-radius:16px;object-fit:contain;background:var(--bg-input);padding:8px;border:2px solid var(--border);margin-bottom:12px;box-shadow:0 4px 20px rgba(0,0,0,0.3)}
+        .header h1{font-size:2rem;font-weight:800;background:linear-gradient(135deg,var(--accent-blue),var(--accent-purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent}.header p{font-size:0.9rem;color:var(--text-secondary)}
+        .card{background:var(--bg-card);border-radius:var(--radius-xl);padding:32px 28px;box-shadow:var(--shadow-xl);border:1px solid var(--border);position:relative;overflow:hidden}
+        .card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#4a5568,var(--accent-blue),var(--accent-purple))}
+        .avatar{text-align:center;margin-bottom:20px}.avatar div{width:70px;height:70px;background:linear-gradient(135deg,var(--accent-blue),var(--accent-purple));border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:2rem;box-shadow:0 8px 25px var(--accent-blue-glow)}
+        .form{display:flex;flex-direction:column;gap:18px}.form-group{display:flex;flex-direction:column;gap:5px}
+        label{font-weight:600;font-size:0.85rem;color:var(--text-primary);display:flex;align-items:center;gap:6px}
+        input{width:100%;padding:13px 16px;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:0.92rem;color:var(--text-primary);font-family:inherit;transition:var(--transition)}
+        input:focus{outline:none;border-color:var(--accent-blue);box-shadow:0 0 0 4px var(--accent-blue-glow)}input::placeholder{color:var(--text-muted)}
+        .pw-wrap{position:relative}.pw-wrap input{padding-right:46px}
+        .pw-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;padding:6px;color:var(--text-muted);display:flex;align-items:center}.pw-toggle:hover{color:var(--accent-blue)}
+        .eye-icon{width:20px;height:20px}
+        .error-msg{color:var(--error);font-size:0.78rem;min-height:16px;font-weight:500}
+        .login-error{background:rgba(248,81,73,0.1);border:1px solid rgba(248,81,73,0.3);color:var(--error);padding:10px 14px;border-radius:var(--radius-sm);text-align:center;display:none;font-size:0.85rem;animation:shake 0.4s ease}.login-error.show{display:block}
+        .btn{width:100%;padding:14px;background:linear-gradient(135deg,var(--accent-blue),var(--accent-purple));color:#fff;border:none;border-radius:var(--radius-sm);font-size:1rem;font-weight:700;cursor:pointer;transition:var(--transition);font-family:inherit;box-shadow:0 6px 20px var(--accent-blue-glow);display:flex;align-items:center;justify-content:center;gap:8px}
+        .btn:hover{transform:translateY(-2px);box-shadow:0 10px 30px var(--accent-blue-glow)}.btn:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+        .btn-spinner{display:none;width:20px;height:20px;border:2.5px solid #fff;border-top-color:transparent;border-radius:50%;animation:spin 0.7s linear infinite}
+        .divider{display:flex;align-items:center;gap:10px;color:var(--text-muted);font-size:0.8rem;margin:8px 0}.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border)}
+
+        /* Social Buttons Grid */
+        .social-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+        .social-btn{padding:12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-input);color:var(--text-primary);font-family:inherit;font-weight:600;font-size:0.82rem;cursor:pointer;transition:var(--transition);display:flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+        .social-btn:hover{border-color:var(--accent-blue);background:rgba(88,166,255,0.05)}
+        .social-btn.google{border-left:3px solid #4285F4}.social-btn.yahoo{border-left:3px solid #720e9e}.social-btn.github{border-left:3px solid #6e5494}.social-btn.microsoft{border-left:3px solid #f25022}
+        .social-btn img,.social-btn svg{width:18px;height:18px;flex-shrink:0}
+
+        .loading-screen{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(26,29,35,0.95);z-index:1000;justify-content:center;align-items:center;flex-direction:column;gap:16px}.loading-screen.show{display:flex;animation:fadeIn 0.3s ease}
+        .loading-spinner{width:48px;height:48px;border:4px solid var(--border);border-top-color:var(--accent-blue);border-radius:50%;animation:spin 0.8s linear infinite}.loading-text{color:var(--text-secondary);font-size:0.9rem}
+        .back{display:block;text-align:center;margin-top:14px;color:var(--accent-blue);text-decoration:none;font-weight:500;font-size:0.85rem}.back:hover{text-decoration:underline}
+        .user-link{display:block;text-align:center;margin-top:8px;color:var(--text-muted);text-decoration:none;font-weight:500;font-size:0.78rem}.user-link:hover{color:var(--success)}
+        footer{text-align:center;margin-top:18px;color:var(--text-muted);font-size:0.78rem}
+        @media(max-width:480px){.card{padding:24px 20px}.header h1{font-size:1.6rem}.social-grid{grid-template-columns:1fr 1fr;gap:8px}.social-btn{font-size:0.75rem;padding:10px}}
+    </style>
+</head>
+<body>
+
+    <div class="loading-screen" id="loadingScreen"><div class="loading-spinner"></div><p class="loading-text" id="loadingText">অ্যাডমিন লগইন হচ্ছে...</p></div>
+
+    <div class="container">
+        <div class="badge"><span>🔒 Restricted Access</span></div>
+        <header class="header">
+            <img src="https://picture-link-generator.rf.gd/uploads/image-selector.png" alt="Logo" class="logo-img" onerror="this.style.display='none'">
+            <h1>অ্যাডমিন লগইন</h1>
+            <p>নিরাপদ প্রশাসক প্যানেল</p>
+        </header>
+        <div class="card">
+            <div class="avatar"><div>👑</div></div>
+            <form id="loginForm" class="form" novalidate>
+                <div class="form-group"><label>📧 অ্যাডমিন ইমেইল</label><input type="email" id="email" placeholder="admin@email.com" autocomplete="email"><span class="error-msg" id="emailError"></span></div>
+                <div class="form-group"><label>🔑 পাসওয়ার্ড</label>
+                    <div class="pw-wrap"><input type="password" id="password" placeholder="পাসওয়ার্ড" autocomplete="current-password">
+                        <button type="button" class="pw-toggle" id="togglePw">
+                            <svg id="eyeOff" class="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                            <svg id="eyeOn" class="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div><span class="error-msg" id="passwordError"></span>
+                </div>
+                <div class="login-error" id="loginError">❌ ভুল ইমেইল বা পাসওয়ার্ড</div>
+                <button type="submit" class="btn" id="submitBtn"><span id="submitText">🔓 অ্যাডমিন লগইন</span><span class="btn-spinner"></span></button>
+                
+                <div class="divider">অথবা সোশ্যাল লগইন</div>
+                
+                <!-- Social Login Grid (4 buttons) -->
+                <div class="social-grid">
+                    <button type="button" class="social-btn google" onclick="loginWithGoogle()">
+                        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+                        Google
+                    </button>
+                    <button type="button" class="social-btn yahoo" onclick="loginWithYahoo()">
+                        <svg width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#720e9e"/><text x="12" y="17" text-anchor="middle" fill="white" font-size="14" font-weight="700">Y</text></svg>
+                        Yahoo
+                    </button>
+                    <button type="button" class="social-btn github" onclick="loginWithGitHub()">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+                        GitHub
+                    </button>
+                    <button type="button" class="social-btn microsoft" onclick="loginWithMicrosoft()">
+                        <svg width="18" height="18" viewBox="0 0 24 24"><rect x="1" y="1" width="10" height="10" fill="#f25022"/><rect x="13" y="1" width="10" height="10" fill="#7fba00"/><rect x="1" y="13" width="10" height="10" fill="#00a4ef"/><rect x="13" y="13" width="10" height="10" fill="#ffb900"/></svg>
+                        Microsoft
+                    </button>
+                </div>
+            </form>
+        </div>
+        <a href="index.html" class="back">← হোম পেজে ফিরুন</a>
+        <a href="login.html" class="user-link">👤 ইউজার লগইন</a>
+        <footer>© 2024 ইমেজ সিলেক্টর • অ্যাডমিন প্যানেল</footer>
+    </div>
+
+    <script>
+        // ===== FIREBASE =====
+        const fbConfig={apiKey:"AIzaSyAhE8FVVKT_KwgyG749GYXMplLajIQpkNw",authDomain:"image-selector-fg.firebaseapp.com",projectId:"image-selector-fg",storageBucket:"image-selector-fg.firebasestorage.app",messagingSenderId:"213780592055",appId:"1:213780592055:web:6a3d50da305d65883ba432"};
+        firebase.initializeApp(fbConfig);
+        const auth=firebase.auth();
+        const db=firebase.firestore();
+
+        // ===== DOM =====
+        const form=document.getElementById('loginForm'),emailInput=document.getElementById('email'),passwordInput=document.getElementById('password');
+        const togglePwBtn=document.getElementById('togglePw'),eyeOff=document.getElementById('eyeOff'),eyeOn=document.getElementById('eyeOn');
+        const loginError=document.getElementById('loginError'),submitBtn=document.getElementById('submitBtn'),submitText=document.getElementById('submitText');
+        const loadingScreen=document.getElementById('loadingScreen'),loadingText=document.getElementById('loadingText'),btnSpinner=document.querySelector('.btn-spinner');
+
+        togglePwBtn.addEventListener('click',function(){if(passwordInput.type==='password'){passwordInput.type='text';eyeOff.style.display='none';eyeOn.style.display='block'}else{passwordInput.type='password';eyeOff.style.display='block';eyeOn.style.display='none'}});
+        emailInput.addEventListener('input',function(){document.getElementById('emailError').textContent='';loginError.classList.remove('show')});
+        passwordInput.addEventListener('input',function(){document.getElementById('passwordError').textContent='';loginError.classList.remove('show')});
+
+        function showLoading(msg){loadingText.textContent=msg;loadingScreen.classList.add('show');submitBtn.disabled=true;btnSpinner.style.display='inline-block'}
+        function hideLoading(){loadingScreen.classList.remove('show');submitBtn.disabled=false;btnSpinner.style.display='none'}
+
+        // ===== CHECK ADMIN ROLE =====
+        async function checkAdminRole(email){
+            try{
+                console.log('🔍 Checking admin role for:',email);
+                
+                // চেক ১: users collection
+                const usersSnap=await db.collection('users').where('email','==',email).where('role','==','admin').get();
+                if(!usersSnap.empty){console.log('✅ Admin in users');return true}
+                
+                // চেক ২: authorizedEmails
+                const emailsDoc=await db.collection('settings').doc('authorizedEmails').get();
+                if(emailsDoc.exists){const list=emailsDoc.data().list||[];if(list.find(e=>e.email===email&&e.role==='admin')){console.log('✅ Admin in authorizedEmails');return true}}
+                
+                // চেক ৩: admins list
+                const adminsDoc=await db.collection('settings').doc('admins').get();
+                if(adminsDoc.exists){const admins=adminsDoc.data().list||[];if(admins.includes(email)){console.log('✅ Admin in admins list');return true}}
+                
+                console.log('❌ Not admin:',email);return false;
+            }catch(e){console.error('Role check error:',e);return false}
+        }
+
+        // ===== HANDLE LOGIN SUCCESS =====
+        async function handleLoginSuccess(user){
+            console.log('✅ Login success:',user.email);
+            showLoading('অ্যাডমিন ভেরিফাই হচ্ছে...');
+            const isAdmin=await checkAdminRole(user.email);
+            if(isAdmin){
+                sessionStorage.setItem('adminLoggedIn','true');sessionStorage.setItem('userEmail',user.email);sessionStorage.setItem('userRole','admin');
+                window.location.href='dashboard.html';
+            }else{
+                await auth.signOut();sessionStorage.clear();hideLoading();
+                loginError.textContent='⛔ আপনি অ্যাডমিন নন!';loginError.classList.add('show');
+            }
+        }
+
+        // ===== AUTH STATE OBSERVER =====
+        auth.onAuthStateChanged(async function(user){
+            if(user){await handleLoginSuccess(user)}
+        });
+
+        // ===== EMAIL/PASSWORD =====
+        form.addEventListener('submit',async function(e){
+            e.preventDefault();
+            const email=emailInput.value.trim(),password=passwordInput.value.trim();
+            let hasError=false;
+            if(!email){document.getElementById('emailError').textContent='❌ ইমেইল প্রয়োজন';hasError=true}else if(!isValidEmail(email)){document.getElementById('emailError').textContent='❌ সঠিক ইমেইল লিখুন';hasError=true}
+            if(!password){document.getElementById('passwordError').textContent='❌ পাসওয়ার্ড প্রয়োজন';hasError=true}
+            if(hasError)return;
+            showLoading('লগইন হচ্ছে...');
+            try{await auth.signInWithEmailAndPassword(email,password)}catch(error){
+                hideLoading();let msg='❌ লগইন ব্যর্থ!';
+                switch(error.code){case 'auth/user-not-found':msg='❌ অ্যাকাউন্ট নেই';break;case 'auth/wrong-password':msg='❌ ভুল পাসওয়ার্ড';break;case 'auth/invalid-credential':msg='❌ ভুল ইমেইল বা পাসওয়ার্ড';break;default:msg='❌ '+error.message}
+                loginError.textContent=msg;loginError.classList.add('show');passwordInput.value='';passwordInput.focus();
+            }
+        });
+
+        // ===== GOOGLE =====
+        async function loginWithGoogle(){showLoading('Google লগইন...');try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}catch(e){if(e.code!=='auth/popup-closed-by-user'){hideLoading();loginError.textContent='❌ Google লগইন ব্যর্থ';loginError.classList.add('show')}}}
+
+        // ===== YAHOO (OAuth Provider) =====
+        async function loginWithYahoo(){
+            showLoading('Yahoo লগইন...');
+            const provider=new firebase.auth.OAuthProvider('yahoo.com');
+            provider.setCustomParameters({prompt:'login'});
+            try{await auth.signInWithPopup(provider)}catch(e){
+                console.error('Yahoo error:',e);hideLoading();
+                if(e.code!=='auth/popup-closed-by-user'){loginError.textContent='❌ Yahoo লগইন ব্যর্থ: '+e.message;loginError.classList.add('show')}
+            }
+        }
+
+        // ===== GITHUB =====
+        async function loginWithGitHub(){showLoading('GitHub লগইন...');const provider=new firebase.auth.GithubAuthProvider();provider.setCustomParameters({prompt:'select_account'});try{await auth.signInWithPopup(provider)}catch(e){if(e.code!=='auth/popup-closed-by-user'){hideLoading();loginError.textContent='❌ GitHub লগইন ব্যর্থ';loginError.classList.add('show')}}}
+
+        // ===== MICROSOFT =====
+        async function loginWithMicrosoft(){showLoading('Microsoft লগইন...');const provider=new firebase.auth.OAuthProvider('microsoft.com');provider.setCustomParameters({prompt:'select_account'});try{await auth.signInWithPopup(provider)}catch(e){if(e.code!=='auth/popup-closed-by-user'){hideLoading();loginError.textContent='❌ Microsoft লগইন ব্যর্থ';loginError.classList.add('show')}}}
+
+        emailInput.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();passwordInput.focus()}});
+        function isValidEmail(email){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)}
+        console.log('👑 Admin Login | Email + Google + Yahoo + GitHub + Microsoft');
+    </script>
+</body>
+</html>
